@@ -117,3 +117,12 @@ class EditorPanel(ScrolledTextFrame):
 
     def select_all(self) -> None:
         self.text.tag_add("sel", "1.0", "end-1c")
+
+    def go_to(self, line: int, column: int) -> None:
+        """Переместить курсор к позиции ошибки и показать её в редакторе."""
+        index = f"{max(1, line)}.{max(0, column)}"
+        self.text.mark_set("insert", index)
+        self.text.tag_remove("sel", "1.0", "end")
+        self.text.tag_add("sel", index, f"{index} + 1 chars")
+        self.text.see(index)
+        self.focus()

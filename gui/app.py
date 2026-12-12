@@ -7,6 +7,7 @@ from tkinter import filedialog, messagebox, ttk
 from tkinter import font as tkfont
 
 from core.file_io import FileOperationError, read_text_file, write_text_file
+from core.parser import format_errors, parse_document
 
 from . import app_info, shortcuts
 from .dialogs import AboutDialog, HelpWindow, SaveChangesDialog, ask_save_changes
@@ -62,7 +63,7 @@ class EditorApp:
             "paste": self._editor_action(lambda: self.editor.paste()),
             "delete": self._editor_action(lambda: self.editor.delete_selection()),
             "select_all": self._editor_action(lambda: self.editor.select_all()),
-            "run": None,
+            "run": self.run_analysis,
             "help": self.show_help,
             "about": self.show_about,
         }
@@ -268,6 +269,23 @@ class EditorApp:
             action()
             self.editor.focus()
         return run
+
+    # меню «Пуск»
+
+    def run_analysis(self):
+        """Проверить содержимое редактора и показать диагностику."""
+        errors = parse_document(self.editor.get_text())
+        self.output.clear()
+        if not errors:
+            self.output.append("Ошибок нет.")
+            return
+
+        self.output.append(f"Обнаружено ошибок: {len(errors)}")
+        for error, message in zip(errors, format_errors(errors)):
+            self.output.append_error(
+                message,
+                lambda error=error: self.editor.go_to(error.line, error.column),
+            )
 
     # меню «Справка»
 

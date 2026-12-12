@@ -394,7 +394,7 @@ class InterfaceTest(AppTestCase):
         menubar = self.root.nametowidget(self.root.cget("menu"))
         top = self.menu_entries(menubar)
         self.assertEqual([label for label, _ in top], ["Файл", "Правка", "Текст", "Пуск", "Справка"])
-        self.assertEqual(dict(top)["Пуск"], "disabled")
+        self.assertEqual(dict(top)["Пуск"], "normal")
 
         def submenu(label):
             for i in range(menubar.index("end") + 1):
@@ -421,10 +421,20 @@ class InterfaceTest(AppTestCase):
         buttons = self.app.toolbar.buttons
         self.assertEqual(set(buttons), {"new", "open", "save", "undo", "redo", "copy", "cut",
                                         "paste", "run", "help", "about"})
-        self.assertTrue(buttons["run"].instate(["disabled"]))
+        self.assertFalse(buttons["run"].instate(["disabled"]))
         for name, button in buttons.items():
-            if name != "run":
-                self.assertFalse(button.instate(["disabled"]), name)
+            self.assertFalse(button.instate(["disabled"]), name)
+
+    def test_run_reports_success_and_errors(self):
+        self.app.editor.set_text("var z complex128 = 3 + 4i")
+        self.app.commands["run"]()
+        self.assertEqual(self.app.output.text.get("1.0", "end-1c"), "Ошибок нет.\n")
+
+        self.app.editor.set_text("var z complex128 = 3 + 4")
+        self.app.commands["run"]()
+        output = self.app.output.text.get("1.0", "end-1c")
+        self.assertIn("Обнаружено ошибок: 1", output)
+        self.assertIn("Строка 1", output)
 
     def test_toolbar_calls_same_handlers_as_menu(self):
         self.app.editor.set_text("abc")

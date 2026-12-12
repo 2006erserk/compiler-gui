@@ -32,8 +32,10 @@ class OutputPanel(ttk.Frame):
         self.text = scrolled.text
         # disabled-Text не берёт фокус сам, а без фокуса не работают Ctrl+C / Ctrl+A
         self.text.bind("<Button-1>", lambda _event: self.text.focus_set(), add="+")
+        self._error_counter = 0
 
     def clear(self) -> None:
+        self._error_counter = 0
         self.text.configure(state="normal")
         self.text.delete("1.0", "end")
         self.text.configure(state="disabled")
@@ -42,6 +44,30 @@ class OutputPanel(ttk.Frame):
         """Добавить строку в конец."""
         self.text.configure(state="normal")
         self.text.insert("end", message + "\n")
+        self.text.configure(state="disabled")
+        self.text.see("end")
+
+    def append_error(self, message: str, on_click=None) -> None:
+        """Добавить диагностику, по которой можно перейти к ошибке."""
+        self.text.configure(state="normal")
+        start = self.text.index("end-1c")
+        self.text.insert("end", message + "\n")
+        end = self.text.index("end-1c")
+        if on_click is not None:
+            tag = f"error_{self._error_counter}"
+            self._error_counter += 1
+            self.text.tag_add(tag, start, end)
+            self.text.tag_configure(tag, foreground="#a00000", underline=True)
+
+            def activate(_event, callback=on_click):
+                callback()
+                return "break"
+
+            self.text.tag_bind(tag, "<Button-1>", activate)
+            self.text.tag_bind(tag, "<Enter>",
+                               lambda _event: self.text.configure(cursor="hand2"))
+            self.text.tag_bind(tag, "<Leave>",
+                               lambda _event: self.text.configure(cursor="arrow"))
         self.text.configure(state="disabled")
         self.text.see("end")
 
